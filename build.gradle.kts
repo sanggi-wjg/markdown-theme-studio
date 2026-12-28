@@ -8,7 +8,7 @@ plugins {
 }
 
 group = "io.github.sanggiwjg"
-version = "1.3.0"
+version = "1.3.1"
 
 repositories {
     mavenCentral()
@@ -142,6 +142,12 @@ intellijPlatform {
         """.trimIndent()
 
         changeNotes = """
+            <h3>1.3.1</h3>
+            <ul>
+                <li>Clicking a link inside strikethrough text no longer brings up an extra confirmation dialog in recent 2026.2 updates and 2026.3. The IDE treated the theme's dimming as a sign of a hidden link, so strikethrough text that contains a link is now dimmed less</li>
+                <li>Inline code follows the text around it in every supported IDE version — bold in headings, bold text and table headers, italic in emphasized text — matching the 2026.3 preview. Previously it stayed regular in 2026.2 and older</li>
+                <li>The <b>Aa</b> button's accessible name now starts with its visible label, so voice control can find it by what's on screen</li>
+            </ul>
             <h3>1.3.0</h3>
             <ul>
                 <li>Raw HTML in Markdown keeps the author's layout: alignment (<code>align</code>, <code>text-align</code>), borders (including <code>&lt;table border&gt;</code>), spacing, fonts, font size, line height and similar inline styles and attributes are no longer overridden by the theme. A project's custom CSS that sets the same property with <code>!important</code> still takes precedence, as it does with Default. Documents that use only Markdown syntax are styled as before</li>
