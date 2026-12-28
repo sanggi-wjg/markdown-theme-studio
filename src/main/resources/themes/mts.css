@@ -363,8 +363,8 @@ html[data-mts-theme] body img:where(:not([style*="radius" i])) { border-radius: 
 
 html[data-mts-theme] body code:where(:not([style*="font-family" i], [style*="font:" i], [style*="font :" i])) { font-family: var(--mts-mono); }
 html[data-mts-theme] body code:where(:not([style*="font-size" i], [style*="font:" i], [style*="font :" i])) { font-size: 0.86em; }
-/* 제목·굵게·표 머리글·기울임 안 코드는 둘레 글자의 굵기·기울기를 따른다 — 2026.3 default.css가 이렇게 바뀌었고(#79)
-   2026.2까지는 font 단축 선언이 보통 글씨로 되돌렸다. 명시해 모든 버전을 같게 하고 사용자 CSS의 code 굵기도 막는다.
+/* 제목·굵게·표 머리글·기울임 안 코드는 둘레 글자의 굵기·기울기를 따른다 — 2026.3.1 default.css가 이렇게 바뀌었고(#79)
+   그 전까지는 font 단축 선언이 보통 글씨로 되돌렸다. 명시해 모든 버전을 같게 하고 사용자 CSS의 code 굵기도 막는다.
    코드펜스는 아래 pre 값(보통)을 물려받는다 */
 html[data-mts-theme] body code:where(:not([style*="font-weight" i], [style*="font:" i], [style*="font :" i])) { font-weight: inherit; }
 html[data-mts-theme] body code:where(:not([style*="font-style" i], [style*="font:" i], [style*="font :" i])) { font-style: inherit; }
