@@ -96,8 +96,9 @@ const WIDE = VIEWPORTS[0].width;
 const LANG_SETTLE_MS = 500;
 // 본문 단 폭 허용 오차(px) — 서브픽셀 반올림
 const MEASURE_TOL = 1.5;
-// 위젯 axe: ARIA·이름 규칙만 본다(대비는 scan.js가 직접)
-const AXE_OPTIONS = { rules: { "color-contrast": { enabled: false } }, resultTypes: ["violations", "incomplete"] };
+// 위젯 axe: ARIA·이름 규칙만 본다(대비는 scan.js가 직접). label-content-name-mismatch는 axe 4.13까지 experimental이라
+// 기본으로 꺼져 있다 — 버전과 무관하게 보도록 명시한다
+const AXE_OPTIONS = { rules: { "color-contrast": { enabled: false }, "label-content-name-mismatch": { enabled: true } }, resultTypes: ["violations", "incomplete"] };
 // 커스텀 누수 불변식 — 테마가 관여하는 속성. 계산값만 본다: 박스 크기·위치·스크롤바처럼 폰트·환경에 좌우되거나
 // 테마 밖 속성(아래 허용 목록)의 차이에 끌려 움직이는 레이아웃 파생값은 넣지 않는다. clean·custom을 같은 환경에서
 // 비교하므로 폰트 폴백 차이는 상쇄된다(font-family는 사용 폰트가 아니라 선언 목록이다)
@@ -711,11 +712,20 @@ async function auditWidget(page, prefix, shots) {
 }
 
 // axe 판정 불가(incomplete)도 실패로 본다 — 단, aria-haspopup 버튼의 aria-controls는 axe가 팝업의 지연 생성을
-// 가정해 항상 "검토 필요"(controlsWithinPopup)로 남긴다. 참조 대상이 실제로 있는지 직접 확인해 대신한다
+// 가정해 항상 "검토 필요"(controlsWithinPopup)로 남긴다. 참조 대상이 실제로 있는지 직접 확인해 대신한다.
+// label-content-name-mismatch도 보이는 글자가 "Aa"면 axe가 기호로 보고 이름과 비교하지 않은 채 늘 판정 불가로 남긴다 —
+// aria-label에 보이는 글자가 단어 단위로 들어 있는지 직접 확인해 대신한다
 async function axeWidget(page, label) {
   const res = await page.evaluate(async (opts) => {
     const r = await window.axe.run({ include: [["#mts-root"]] }, opts);
+    const words = (s) => ` ${(s || "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(" ")} `;
+    const nameHasText = (n) => {
+      const e = document.querySelector(n.target[0]);
+      const text = e ? words(e.textContent) : "";
+      return text.trim() !== "" && words(e.getAttribute("aria-label")).includes(text);
+    };
     const resolved = (n) => [...n.any, ...n.all, ...n.none].every((c) => {
+      if (c.id === "label-content-name-mismatch") return nameHasText(n);
       const id = c.data && c.data.messageKey === "controlsWithinPopup" && /aria-controls="([^"]+)"/.exec(c.data.needsReview || "");
       return id && id[1].split(/\s+/).every((x) => document.getElementById(x));
     });

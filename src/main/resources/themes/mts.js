@@ -541,9 +541,10 @@
     if (document.getElementById('mts-root')) return;
     // lang=en: 위젯 라벨은 영어 — 문서 lang(ko)을 상속하면 스크린리더가 한국어 음성으로 읽는다
     var host = el('div', { id: 'mts-root', lang: 'en' });
+    // 이름은 보이는 글자(Aa)로 시작한다 — 음성 제어는 화면에 보이는 글자로 버튼을 부른다(WCAG 2.5.3)
     var button = el('button', {
       id: 'mts-aa', type: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false',
-      'aria-controls': 'mts-panel', 'aria-label': 'Markdown theme settings',
+      'aria-controls': 'mts-panel', 'aria-label': 'Aa, Markdown theme settings',
       title: 'Markdown theme — theme, text size, width, appearance'
     }, 'Aa');
     button.addEventListener('click', function () { setOpen(!isOpen()); });
