@@ -73,7 +73,19 @@ for theme in ["gh", "nt", "dc", "rd"]:
         if not float(strike["opacity"]) < 1:
             violations.append(f"[{combo}] 취소선 흐림 없음: del opacity={strike['opacity']}")
         for v in strike["off"]:
-            violations.append(f"[{combo}] 취소선 흐림 불일치: {v} (del {strike['opacity']})")
+            violations.append(f"[{combo}] 취소선 흐림 불일치: {v} (del {strike['opacity']}, 링크가 들면 0.9)")
+        # 번들 클릭 가드가 테마 때문에 링크·copy 버튼 클릭을 의심하면 IDE가 확인창을 띄운다(#79)
+        guard = data["_clickGuard"]
+        if guard["struck"] < 2:
+            violations.append(f"[{combo}] 클릭 가드: 동물원 취소선 링크 {guard['struck']}개 (기대 2)")
+        for v in guard["bad"]:
+            violations.append(f"[{combo}] 클릭 가드에 걸림: {v}")
+        # 인라인 코드 굵기·기울기는 둘레 글자를 따른다(#79)
+        cf = data["_codeFont"]
+        if cf["n"] < 4:
+            violations.append(f"[{combo}] 코드 굵기: 동물원 코드 {cf['n']}개 (기대 4)")
+        for v in cf["off"]:
+            violations.append(f"[{combo}] 코드 굵기·기울기 불일치: {v}")
 
         lay = data["_layout"]
         if lay["bodyHScroll"] > 2:

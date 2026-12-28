@@ -55,6 +55,9 @@
       '<tbody><tr align="right"><th>행 머리</th><td>행 셀 내용</td></tr></tbody></table>' +
       '<pre class="z-pre"><code>val x = veryLongFunctionCallExample(argumentOne, argumentTwo, argumentThree, argumentFour)</code></pre>' +
       '<p class="z-code-holder"><code class="z-code">인라인코드칩</code></p>' +
+      // 굵기·기울기를 물려받는 자리의 코드(#79) — 둘레 글자와 같아야 한다(_codeFont)
+      '<div class="z-codefont"><h4>제목 <code>코드</code></h4><p><strong>굵게 <code>코드</code></strong> ' +
+      '<em>기울임 <code>코드</code></em></p><table><thead><tr><th>머리글 <code>코드</code></th></tr></thead></table></div>' +
       // commandRunner 실행 링크 (CommandRunnerExtension 템플릿 그대로) — 테마 활성 시 전부 숨어야 한다.
       // 인라인: 2026.1+ run-icon-line / 2025.1 run-icon, 펜스: 블록 run-icon code-block + 줄 run-icon-line code-block.
       // z-runtwin은 아이콘 없는 같은 텍스트 칩 — 숨긴 아이콘이 칩 폭·높이를 바꾸지 않는지 비교한다.
@@ -86,7 +89,10 @@
       }).join('') +
       // 취소선 안 맥락 — 흐림은 이미 흐린 색(머리글·h6·인용·코드·링크)에서 대비를 가장 크게 깎는다
       '<div class="z-strike"><p><span class="user-del"><a href="#" class="z-s-link">링크취소</a></span> ' +
+      // raw HTML <del> 안 링크 — 번들 클릭 가드(_clickGuard)는 두 형태 모두에 걸린다
+      '<del><a href="#" class="z-s-rawlink">링크취소del</a></del> ' +
       '<span class="user-del"><code class="z-s-code">코드취소</code></span> ' +
+      '<span class="user-del"><code>' + runLink('run-icon-line', 'run.png', '') + './gradlew build</code></span> ' +
       '<span class="user-del"><strong class="z-s-strong">굵게취소</strong></span></p>' +
       '<blockquote><p><span class="user-del z-s-quote">인용취소</span></p></blockquote>' +
       '<table><thead><tr><th><span class="user-del z-s-th">머리글취소</span></th></tr></thead>' +
@@ -170,7 +176,7 @@
     taskItem: '.task-list-item', fmKey: '.z-fmk', fmValue: '.z-fmv', fmChip: '.z-fmchip',
     fmObjKey: '.z-fmobjk', fmObjValue: '.z-fmobjv', fmPre: '.z-fmpre',
     runCode: '.z-runcode', runCell: '.z-runcell',
-    strikeLink: '.z-s-link', strikeCode: '.z-s-code', strikeStrong: '.z-s-strong', strikeQuote: '.z-s-quote',
+    strikeLink: '.z-s-link', strikeRawLink: '.z-s-rawlink', strikeCode: '.z-s-code', strikeStrong: '.z-s-strong', strikeQuote: '.z-s-quote',
     strikeTh: '.z-s-th', strikeTd2: '.z-s-td2', strikeH6: '.z-s-h6', strikeAlert: '.z-s-alert'
   };
   ['note', 'tip', 'important', 'warning', 'caution'].forEach(function (t) {
@@ -202,19 +208,64 @@
       bg: getComputedStyle(box).backgroundColor
     } : 'MISSING';
   }
-  // 취소선 흐림(opacity) — 테마 활성 시 두 형태(del·span.user-del)가 문서·동물원 모두 동물원 del과 같은 값이어야 한다.
+  // 취소선 흐림(opacity) — 테마 활성 시 두 형태(del·span.user-del)가 문서·동물원 모두 동물원 del과 같은 값이어야 한다
+  // (링크가 든 취소선만 0.9 — 아래 _clickGuard. 테마가 숨기는 실행 링크는 링크로 치지 않는다).
   // 대비는 흐림이 빠져도 오히려 오르므로 대비 판정으로는 셀렉터 누락을 못 잡는다. 작성자가 인라인으로 흐림을 준
   // 취소선(raw HTML <del style="opacity:…">·span.user-del)은 작성자 값이 이기는 게 맞아(mts.css :where 제외, #63) 뺀다
   var strikeOp = getComputedStyle(document.querySelector('#mts-audit .z-inline del')).opacity;
   var strikes = Array.prototype.slice.call(document.querySelectorAll('body del, body span.user-del'))
     .filter(function (e) { return !/opacity/i.test(e.getAttribute('style') || ''); });
+  function strikeWant(e) { return e.querySelector('a[href]:not([data-command])') ? '0.9' : strikeOp; }
   out._strike = {
     opacity: strikeOp,
     doc: strikes.filter(function (e) { return !e.closest('#mts-audit'); }).length,
-    off: strikes.filter(function (e) { return getComputedStyle(e).opacity !== strikeOp; }).map(function (e) {
+    off: strikes.filter(function (e) { return getComputedStyle(e).opacity !== strikeWant(e); }).map(function (e) {
       return (e.closest('#mts-audit') ? 'zoo ' : 'doc ') + e.tagName.toLowerCase() +
         (e.className ? '.' + e.className : '') + ' opacity=' + getComputedStyle(e).opacity;
     })
+  };
+  // 번들 클릭 가드(PreviewClickGuard.js, 2026.2 후속 빌드~)의 isVisiblySolid와 같은 판정 — 링크·copy 버튼이나 그 조상이
+  // opacity 0.9 미만·filter·visibility 숨김·mask(2026.3 후속 빌드~)면 IDE가 가로챈 클릭으로 보고 확인창을 띄운다(#79). 테마 off에서도
+  // 걸리는 것(작성자 인라인·사용자 CSS·IDE 스타일)은 테마 탓이 아니라 뺀다. 가드가 없는 버전에서도 같은 기준으로 본다
+  function guardIssue(el) {
+    for (var n = el; n && n.nodeType === 1; n = n.parentElement) {
+      var s = getComputedStyle(n);
+      var bad = s.visibility !== 'visible' ? 'visibility=' + s.visibility
+        : parseFloat(s.opacity) < 0.9 ? 'opacity=' + s.opacity
+        : s.filter && s.filter !== 'none' ? 'filter=' + s.filter
+        : ['mask-image', '-webkit-mask-image', 'mask-border-source', '-webkit-mask-box-image-source'].some(function (p) {
+          var v = s.getPropertyValue(p);
+          return v !== '' && v !== 'none';
+        }) ? 'mask' : null;
+      if (bad) return n.tagName.toLowerCase() + (n.className ? '.' + n.className : '') + ' ' + bad;
+    }
+    return null;
+  }
+  var guarded = Array.prototype.slice.call(
+    document.querySelectorAll('body a[href]:not([data-command]), body .code-fence-highlighter-copy-button'));
+  var guardOn = guarded.map(guardIssue);
+  var guardTheme = document.documentElement.getAttribute('data-mts-theme');
+  document.documentElement.removeAttribute('data-mts-theme');
+  var guardOff = guarded.map(guardIssue);
+  if (guardTheme !== null) document.documentElement.setAttribute('data-mts-theme', guardTheme);
+  out._clickGuard = {
+    total: guarded.length,
+    struck: guarded.filter(function (e) { return e.closest('#mts-audit') && e.closest('del, span.user-del'); }).length,
+    bad: guarded.map(function (e, i) {
+      return guardOn[i] && !guardOff[i]
+        ? (e.closest('#mts-audit') ? 'zoo ' : 'doc ') + e.tagName.toLowerCase() + ' "' + e.textContent.slice(0, 20) + '" ← ' + guardOn[i]
+        : null;
+    }).filter(Boolean)
+  };
+  // 인라인 코드 굵기·기울기 — 둘레 글자와 같아야 한다(#79, 버전별 default.css 차이를 테마가 없앤다)
+  var codeFonts = Array.prototype.slice.call(document.querySelectorAll('#mts-audit .z-codefont code'));
+  out._codeFont = {
+    n: codeFonts.length,
+    off: codeFonts.map(function (c) {
+      var a = getComputedStyle(c), b = getComputedStyle(c.parentElement);
+      return a.fontWeight === b.fontWeight && a.fontStyle === b.fontStyle ? null
+        : c.parentElement.tagName.toLowerCase() + ' code ' + a.fontWeight + '/' + a.fontStyle + ' (둘레 ' + b.fontWeight + '/' + b.fontStyle + ')';
+    }).filter(Boolean)
   };
   // commandRunner 실행 링크 — 테마 활성 시 번들 렌더(문서)·동물원 모두 박스가 없어야 한다(display:none이면
   // 링크·이미지 모두 getClientRects가 빈다). 숨긴 링크가 칩 폭·높이를 바꾸지 않는지 같은 텍스트 칩과 비교

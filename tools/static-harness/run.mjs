@@ -8,7 +8,8 @@
 // 대비는 opacity를 그룹 합성한 실제 값이다):
 //   - 동물원: tools/mts_audit.js가 주입하는 요소 동물원의 대비·레이아웃(가로 넘침, pre 스크롤, URL 줄바꿈,
 //     본문 크기·정렬)과 commandRunner 실행 아이콘 숨김(동물원 + 스냅샷 본문의 실제 실행 링크), 취소선 두 형태의
-//     같은 흐림(동물원 + 스냅샷 본문)과 스냅샷 취소선 개수
+//     같은 흐림(동물원 + 스냅샷 본문)과 스냅샷 취소선 개수, 번들 클릭 가드에 걸리는 링크·copy 버튼, 인라인 코드의
+//     굵기·기울기가 둘레 글자와 같은지(#79)
 //   - Mermaid: 동물원(측정 문맥)·스냅샷 본문 mermaid의 HTML 라벨 박스가 테마 off·클린(custom CSS 시트 끔)과 같은지,
 //     라벨 글자색이 mermaid 지정색(span)인지(#59)
 //   - 본문: 실제 스냅샷 본문의 보이는 글자 노드 전부의 대비(scan.js — 코드펜스·SVG·수식·동물원 제외)와
@@ -215,9 +216,22 @@ function judgeZoo(combo, data) {
   if (!strike) flag("취소선", `[${combo}] mts_audit.js가 _strike를 내지 않음`);
   else {
     if (!(parseFloat(strike.opacity) < 1)) flag("취소선", `[${combo}] 취소선 흐림 없음: del opacity=${strike.opacity}`);
-    for (const v of strike.off) flag("취소선", `[${combo}] 취소선 흐림 불일치: ${v} (del ${strike.opacity})`);
+    for (const v of strike.off) flag("취소선", `[${combo}] 취소선 흐림 불일치: ${v} (del ${strike.opacity}, 링크가 들면 0.9)`);
     const want = EXPECTED_STRIKES[combo.split("/")[2].split("@")[0]] ?? 0;
     if (strike.doc < want) flag("취소선", `[${combo}] 스냅샷 취소선 ${strike.doc}개 (기대 ${want}개 이상) — 캡처 확인`);
+  }
+  // 번들 클릭 가드(#79)·인라인 코드 굵기(#79) — mts_audit.py와 같은 판정
+  const guard = data._clickGuard;
+  if (!guard) flag("클릭 가드", `[${combo}] mts_audit.js가 _clickGuard를 내지 않음`);
+  else {
+    if (guard.struck < 2) flag("클릭 가드", `[${combo}] 동물원 취소선 링크 ${guard.struck}개 (기대 2)`);
+    for (const v of guard.bad) flag("클릭 가드", `[${combo}] 클릭 가드에 걸림: ${v}`);
+  }
+  const codeFont = data._codeFont;
+  if (!codeFont) flag("코드 굵기", `[${combo}] mts_audit.js가 _codeFont를 내지 않음`);
+  else {
+    if (codeFont.n < 4) flag("코드 굵기", `[${combo}] 동물원 코드 ${codeFont.n}개 (기대 4)`);
+    for (const v of codeFont.off) flag("코드 굵기", `[${combo}] 코드 굵기·기울기 불일치: ${v}`);
   }
   const lay = data._layout;
   if (lay.bodyHScroll > 2) flag("레이아웃", `[${combo}] body 가로 오버플로 ${lay.bodyHScroll}px`);
@@ -356,12 +370,15 @@ const PROBE_HTML = [
     'font-size: 20px">bq</blockquote>',
   '<p><a id="ap-a" href="#" style="font-weight: 900; text-decoration: underline wavy">a</a> ',
   '<strong id="ap-strong" style="font-weight: 400">s</strong></p>',
-  '<p data-ap-faint><span id="ap-del" class="user-del" style="opacity: 0.3">d</span> <del id="ap-rdel" style="opacity: 0.4">d</del></p>',
+  '<p data-ap-faint><span id="ap-del" class="user-del" style="opacity: 0.3">d</span> <del id="ap-rdel" style="opacity: 0.4">d</del> ' +
+    '<span id="ap-dela" class="user-del" style="opacity: 0.3"><a href="#">d</a></span> <del id="ap-rdela" style="opacity: 0.4"><a href="#">d</a></del></p>',
   '<dl><dt id="ap-dt" style="margin: 0; padding: 5px">dt</dt><dd id="ap-dd" style="margin: 0; padding: 0">dd</dd></dl>',
-  '<p><code id="ap-icode" style="font-size: 20px; padding: 0; border: 1px solid; border-radius: 0; font-family: serif">c</code> ',
+  '<p><code id="ap-icode" style="font-size: 20px; padding: 0; border: 1px solid; border-radius: 0; font-family: serif; ' +
+    'font-weight: 300; font-style: italic">c</code> ',
   '<kbd id="ap-kbd" style="border: none; padding: 0; font-size: 20px">k</kbd> <mark id="ap-mark" style="padding: 0; border-radius: 0">m</mark></p>',
   '<pre id="ap-pre" style="border: 2px dashed; border-radius: 0; padding: 0; margin: 0; line-height: 30px; font-size: 20px; ' +
-    'overflow-x: hidden"><code id="ap-code" style="line-height: 30px; font-size: 20px">x</code></pre>',
+    'overflow-x: hidden; font-weight: 600; font-style: italic"><code id="ap-code" style="line-height: 30px; font-size: 20px; ' +
+    'font-weight: 300; font-style: normal">x</code></pre>',
   '<p><input id="ap-cb" type="checkbox" disabled style="color: rgb(200, 0, 0)"></p>',
   '<hr id="ap-hr" style="border-radius: 3px; height: 3px; border-top: 1px dashed; margin: 5px 0; background: none">',
   '<hr id="ap-hrw" width="120"><hr id="ap-hrws" style="width: 200px">',
@@ -473,16 +490,19 @@ const PROBE_EXPECT = [
   ["ap-bq", "font-size", "20px"],
   ["ap-a", "font-weight", "900"], ["ap-a", "text-decoration-line", "underline"], ["ap-a", "text-decoration-style", "wavy"],
   ["ap-strong", "font-weight", "400"],
-  ["ap-del", "opacity", "0.3"], ["ap-rdel", "opacity", "0.4"],
+  ["ap-del", "opacity", "0.3"], ["ap-rdel", "opacity", "0.4"], ["ap-dela", "opacity", "0.3"], ["ap-rdela", "opacity", "0.4"],
   ["ap-dt", "margin-top", "0px"], ["ap-dt", "padding-left", "5px"], ["ap-dd", "margin-bottom", "0px"], ["ap-dd", "padding-left", "0px"],
   ["ap-icode", "font-size", "20px"], ["ap-icode", "padding-left", "0px"], ["ap-icode", "border-top-style", "solid"],
   ["ap-icode", "border-top-left-radius", "0px"], ["ap-icode", "font-family", "serif"],
+  ["ap-icode", "font-weight", "300"], ["ap-icode", "font-style", "italic"],
   ["ap-kbd", "border-bottom-style", "none"], ["ap-kbd", "padding-left", "0px"], ["ap-kbd", "font-size", "20px"],
   ["ap-mark", "padding-left", "0px"], ["ap-mark", "border-top-left-radius", "0px"],
   ["ap-pre", "border-left-style", "dashed"], ["ap-pre", "border-top-style", "dashed"], ["ap-pre", "border-top-left-radius", "0px"],
   ["ap-pre", "padding-left", "0px"], ["ap-pre", "margin-bottom", "0px"], ["ap-pre", "line-height", "30px"],
   ["ap-pre", "font-size", "20px"], ["ap-pre", "overflow-x", "hidden"],
   ["ap-code", "line-height", "30px"], ["ap-code", "font-size", "20px"],
+  // code는 pre를 물려받으므로 pre와 다른 값이어야 제외 누락이 드러난다
+  ["ap-pre", "font-weight", "600"], ["ap-pre", "font-style", "italic"], ["ap-code", "font-weight", "300"], ["ap-code", "font-style", "normal"],
   ["ap-cb", "color", "rgb(200, 0, 0)"],
   ["ap-hr", "border-top-left-radius", "3px"], ["ap-hr", "height", "3px"], ["ap-hr", "border-top-style", "dashed"],
   ["ap-hr", "margin-top", "5px"], ["ap-hr", "background-image", "none"], ["ap-hr", "background-color", "rgba(0, 0, 0, 0)"],

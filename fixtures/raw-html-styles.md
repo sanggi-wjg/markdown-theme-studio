@@ -6,6 +6,12 @@
 
 평범한 문단과 [링크](https://example.com), `인라인 코드`, **굵게**, ~~취소선~~.
 
+취소선 안 링크: ~~[마크다운 취소선 링크](https://example.com/md)~~, <del><a href="https://example.com/raw">raw HTML 취소선 링크</a></del>.
+
+**굵게 안 `코드`**, *기울임 안 `코드`*.
+
+### 제목 안 `코드`
+
 > 평범한 인용문
 
 | 키 | 값 |

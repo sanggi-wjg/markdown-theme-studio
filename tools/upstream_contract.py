@@ -44,6 +44,7 @@ MARKERS = [
     "mjx-container",
 ]
 EP = "org.intellij.markdown.browserPreviewExtensionProvider"
+GUARD_JS = "PreviewClickGuard.js"  # 2026.2 후속 빌드~
 
 
 def ide_roots(base):
@@ -76,12 +77,32 @@ def normalize_css(text):
     return rules
 
 
+def strip_js(text):
+    """주석·빈 줄·들여쓰기를 뺀 코드 줄 — 업스트림이 주석만 고친 변화로 이슈가 열리지 않게 한다.
+    줄 끝 주석은 문자열 속 //(URL 등)와 구별하지 않고 그대로 둔다."""
+    text = re.sub(r"^[ \t]*/\*.*?\*/", "", text, flags=re.S | re.M)
+    return [" ".join(line.split()) for line in text.splitlines()
+            if line.strip() and not line.strip().startswith("//")]
+
+
+def click_guard(scripts):
+    """클릭 가드의 판정 코드 전문과, 가드를 부르는 번들 스크립트의 호출 줄.
+    테마가 준 흐림·filter가 판정 기준에 걸리면 링크마다 확인창이 뜬다(#79) — 기준이 바뀌면 다시 봐야 한다."""
+    if GUARD_JS not in scripts:
+        return ["ABSENT"]
+    out = strip_js(scripts[GUARD_JS])
+    for name in sorted(scripts):
+        if name != GUARD_JS:
+            out += ["%s: %s" % (name, line) for line in strip_js(scripts[name]) if re.search(r"\bguard\.", line)]
+    return out
+
+
 def extract(root):
     plugin_jars = sorted(glob.glob(os.path.join(root, "plugins", "markdown", "lib", "**", "*.jar"), recursive=True))
     # GFM 렌더(task-list-item·체크박스 등)는 IDE lib의 마크다운 라이브러리(org.intellij.markdown)가 만든다.
     # 담긴 jar 이름이 버전마다 다르다(251 lib-client.jar, 262+ intellij.libraries.markdown.jar) — 패키지로 고른다
     library_jars = sorted(glob.glob(os.path.join(root, "lib", "*.jar")))
-    css, resources, xml_texts, blobs = {}, set(), [], []
+    css, scripts, resources, xml_texts, blobs = {}, {}, set(), [], []
     for jar in plugin_jars + library_jars:
         in_plugin = jar in plugin_jars
         with zipfile.ZipFile(jar) as z:
@@ -90,6 +111,8 @@ def extract(root):
                     continue
                 if in_plugin and name.endswith(".css") and not name.startswith("META-INF/"):
                     css[os.path.basename(name)] = normalize_css(z.read(name).decode("utf-8", "replace"))
+                if in_plugin and name.endswith(".js") and not name.startswith("META-INF/"):
+                    scripts[os.path.basename(name)] = z.read(name).decode("utf-8", "replace")
                 if in_plugin and name.endswith((".css", ".js")) and not name.startswith("META-INF/"):
                     resources.add(os.path.basename(name))
                 if in_plugin and name.endswith(".xml"):
@@ -123,6 +146,9 @@ def extract(root):
 
     out.append("[preview resources]")
     out += sorted(resources)
+
+    out.append("[click guard]")
+    out += click_guard(scripts)
 
     if "default.css" not in css:
         out += ["[css default.css]", "MISSING default.css"]

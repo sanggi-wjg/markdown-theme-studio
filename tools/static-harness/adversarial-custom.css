@@ -176,4 +176,6 @@ img, hr { border-radius: 6px !important; }
 ul, ol { padding: 4px 8px !important; }
 a { font-weight: bold !important; }
 pre code { line-height: 1.2 !important; }
+/* 코드 굵기·기울기(#79) — code는 둘레를 물려받으므로 pre 값이 새면 코드펜스 전체가 바뀐다 */
+code, pre { font-weight: 500 !important; font-style: oblique !important; }
 input[type="checkbox"] { color: #333333 !important; }
