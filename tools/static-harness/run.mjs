@@ -8,7 +8,8 @@
 // 대비는 opacity를 그룹 합성한 실제 값이다):
 //   - 동물원: tools/mts_audit.js가 주입하는 요소 동물원의 대비·레이아웃(가로 넘침, pre 스크롤, URL 줄바꿈,
 //     본문 크기·정렬)과 commandRunner 실행 아이콘 숨김(동물원 + 스냅샷 본문의 실제 실행 링크), 취소선 두 형태의
-//     같은 흐림(동물원 + 스냅샷 본문)과 스냅샷 취소선 개수
+//     같은 흐림(동물원 + 스냅샷 본문)과 스냅샷 취소선 개수, 번들 클릭 가드에 걸리는 링크·copy 버튼, 인라인 코드의
+//     굵기·기울기가 둘레 글자와 같은지(#79)
 //   - Mermaid: 동물원(측정 문맥)·스냅샷 본문 mermaid의 HTML 라벨 박스가 테마 off·클린(custom CSS 시트 끔)과 같은지,
 //     라벨 글자색이 mermaid 지정색(span)인지(#59)
 //   - 본문: 실제 스냅샷 본문의 보이는 글자 노드 전부의 대비(scan.js — 코드펜스·SVG·수식·동물원 제외)와
@@ -215,9 +216,22 @@ function judgeZoo(combo, data) {
   if (!strike) flag("취소선", `[${combo}] mts_audit.js가 _strike를 내지 않음`);
   else {
     if (!(parseFloat(strike.opacity) < 1)) flag("취소선", `[${combo}] 취소선 흐림 없음: del opacity=${strike.opacity}`);
-    for (const v of strike.off) flag("취소선", `[${combo}] 취소선 흐림 불일치: ${v} (del ${strike.opacity})`);
+    for (const v of strike.off) flag("취소선", `[${combo}] 취소선 흐림 불일치: ${v} (del ${strike.opacity}, 링크가 들면 0.9)`);
     const want = EXPECTED_STRIKES[combo.split("/")[2].split("@")[0]] ?? 0;
     if (strike.doc < want) flag("취소선", `[${combo}] 스냅샷 취소선 ${strike.doc}개 (기대 ${want}개 이상) — 캡처 확인`);
+  }
+  // 번들 클릭 가드(#79)·인라인 코드 굵기(#79) — mts_audit.py와 같은 판정
+  const guard = data._clickGuard;
+  if (!guard) flag("클릭 가드", `[${combo}] mts_audit.js가 _clickGuard를 내지 않음`);
+  else {
+    if (guard.struck < 2) flag("클릭 가드", `[${combo}] 동물원 취소선 링크 ${guard.struck}개 (기대 2)`);
+    for (const v of guard.bad) flag("클릭 가드", `[${combo}] 클릭 가드에 걸림: ${v}`);
+  }
+  const codeFont = data._codeFont;
+  if (!codeFont) flag("코드 굵기", `[${combo}] mts_audit.js가 _codeFont를 내지 않음`);
+  else {
+    if (codeFont.n < 4) flag("코드 굵기", `[${combo}] 동물원 코드 ${codeFont.n}개 (기대 4)`);
+    for (const v of codeFont.off) flag("코드 굵기", `[${combo}] 코드 굵기·기울기 불일치: ${v}`);
   }
   const lay = data._layout;
   if (lay.bodyHScroll > 2) flag("레이아웃", `[${combo}] body 가로 오버플로 ${lay.bodyHScroll}px`);

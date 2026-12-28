@@ -1,4 +1,4 @@
-# IU-262.10968.63
+# IU-262.11879.100
 [extension point]
 <extensionPoint qualifiedName="org.intellij.markdown.browserPreviewExtensionProvider" interface="org.intellij.plugins.markdown.extensions.MarkdownBrowserPreviewExtension$Provider" dynamic="true" />
 [html panel providers]
@@ -38,6 +38,7 @@ class="user-del": present
 mjx-container: present
 [preview resources]
 BrowserPipe.js
+PreviewClickGuard.js
 ScrollSync.js
 commandRunner.css
 commandRunner.js
@@ -49,6 +50,84 @@ incremental-dom.min.js
 mathjax-render.js
 processLinks.js
 tex-svg.js
+[click guard]
+if (window.__IntelliJTools === undefined) {
+window.__IntelliJTools = {}
+}
+(function() {
+const MAX_VIEWPORT_FRACTION = 0.5;
+const MIN_OPACITY = 0.9;
+const MAX_CONTROL_GROWTH = 4;
+const MAX_CONTROL_SLACK = 40;
+const isVisiblySolid = (element) => {
+let node = element;
+while (node) {
+const style = window.getComputedStyle(node);
+if (style.visibility === 'hidden' || style.visibility === 'collapse') {
+return false;
+}
+const opacity = parseFloat(style.opacity);
+if (!Number.isNaN(opacity) && opacity < MIN_OPACITY) {
+return false;
+}
+if (style.filter && style.filter !== 'none') {
+return false;
+}
+node = node.parentElement;
+}
+return true;
+};
+const fitsViewport = (rect) =>
+rect.width > 0 && rect.height > 0 &&
+rect.width <= window.innerWidth * MAX_VIEWPORT_FRACTION &&
+rect.height <= window.innerHeight * MAX_VIEWPORT_FRACTION;
+const pointInside = (rect, x, y) =>
+x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+const isKeyboardActivation = (event) => event.detail === 0;
+const isPlausibleTarget = (element, x, y) => {
+if (element === null || element === undefined) {
+return false;
+}
+const rect = element.getBoundingClientRect();
+return fitsViewport(rect) && pointInside(rect, x, y) && isVisiblySolid(element);
+};
+const coversPage = (element) => {
+const style = window.getComputedStyle(element);
+if (style.position !== 'fixed' && style.position !== 'absolute') {
+return false;
+}
+const rect = element.getBoundingClientRect();
+return rect.width > window.innerWidth * MAX_VIEWPORT_FRACTION &&
+rect.height > window.innerHeight * MAX_VIEWPORT_FRACTION;
+};
+const isGenuineTarget = (event, element) =>
+isKeyboardActivation(event) ||
+(element !== null && element !== undefined && !coversPage(element) && isVisiblySolid(element));
+const isProportionate = (container, icon) => {
+const outer = container.getBoundingClientRect();
+const inner = icon.getBoundingClientRect();
+return outer.width <= inner.width * MAX_CONTROL_GROWTH + MAX_CONTROL_SLACK &&
+outer.height <= inner.height * MAX_CONTROL_GROWTH + MAX_CONTROL_SLACK;
+};
+const isGenuineControl = (event, container, icon) =>
+isKeyboardActivation(event) ||
+(container !== null && icon !== null && isVisiblySolid(icon) && isProportionate(container, icon));
+window.__IntelliJTools.clickGuard = {
+isKeyboardActivation: isKeyboardActivation,
+isPlausibleTarget: isPlausibleTarget,
+isGenuineTarget: isGenuineTarget,
+isGenuineControl: isGenuineControl,
+confirmationFlag: (needsConfirmation) => needsConfirmation ? "1" : "0",
+};
+})();
+commandRunner.js: if (anchor !== null && guard.isPlausibleTarget(anchor.querySelector('img'), x, y)) {
+commandRunner.js: if (guard.isKeyboardActivation(e)) {
+commandRunner.js: return { anchor: target, needsConfirmation: !guard.isGenuineControl(e, target, icon) };
+commandRunner.js: const flag = guard.confirmationFlag(needsConfirmation);
+copy-button.js: const needsConfirmation = !guard.isGenuineTarget(event, target);
+copy-button.js: guard.confirmationFlag(needsConfirmation) + ":" + encodedContent
+processLinks.js: const needsConfirmation = event === undefined || !guard.isGenuineTarget(event, link);
+processLinks.js: openInExternalBrowser(guard.confirmationFlag(needsConfirmation) + ":" + href);
 [css commandRunner.css]
 .run-icon > img { max-width: 1em; vertical-align: text-top; margin: 0 -0.3em 0 -2.3em }
 .run-icon-line > img { max-width: 1em; vertical-align: text-top; margin-right: 0.3em }
