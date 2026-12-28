@@ -92,6 +92,7 @@
       // raw HTML <del> 안 링크 — 번들 클릭 가드(_clickGuard)는 두 형태 모두에 걸린다
       '<del><a href="#" class="z-s-rawlink">링크취소del</a></del> ' +
       '<span class="user-del"><code class="z-s-code">코드취소</code></span> ' +
+      '<span class="user-del"><code>' + runLink('run-icon-line', 'run.png', '') + './gradlew build</code></span> ' +
       '<span class="user-del"><strong class="z-s-strong">굵게취소</strong></span></p>' +
       '<blockquote><p><span class="user-del z-s-quote">인용취소</span></p></blockquote>' +
       '<table><thead><tr><th><span class="user-del z-s-th">머리글취소</span></th></tr></thead>' +
@@ -208,13 +209,13 @@
     } : 'MISSING';
   }
   // 취소선 흐림(opacity) — 테마 활성 시 두 형태(del·span.user-del)가 문서·동물원 모두 동물원 del과 같은 값이어야 한다
-  // (링크가 든 취소선만 0.9 — 아래 _clickGuard).
+  // (링크가 든 취소선만 0.9 — 아래 _clickGuard. 테마가 숨기는 실행 링크는 링크로 치지 않는다).
   // 대비는 흐림이 빠져도 오히려 오르므로 대비 판정으로는 셀렉터 누락을 못 잡는다. 작성자가 인라인으로 흐림을 준
   // 취소선(raw HTML <del style="opacity:…">·span.user-del)은 작성자 값이 이기는 게 맞아(mts.css :where 제외, #63) 뺀다
   var strikeOp = getComputedStyle(document.querySelector('#mts-audit .z-inline del')).opacity;
   var strikes = Array.prototype.slice.call(document.querySelectorAll('body del, body span.user-del'))
     .filter(function (e) { return !/opacity/i.test(e.getAttribute('style') || ''); });
-  function strikeWant(e) { return e.querySelector('a[href]') ? '0.9' : strikeOp; }
+  function strikeWant(e) { return e.querySelector('a[href]:not([data-command])') ? '0.9' : strikeOp; }
   out._strike = {
     opacity: strikeOp,
     doc: strikes.filter(function (e) { return !e.closest('#mts-audit'); }).length,
@@ -224,7 +225,7 @@
     })
   };
   // 번들 클릭 가드(PreviewClickGuard.js, 2026.2 후속 빌드~)의 isVisiblySolid와 같은 판정 — 링크·copy 버튼이나 그 조상이
-  // opacity 0.9 미만·filter·mask·visibility 숨김이면 IDE가 가로챈 클릭으로 보고 확인창을 띄운다(#79). 테마 off에서도
+  // opacity 0.9 미만·filter·visibility 숨김·mask(2026.3 후속 빌드~)면 IDE가 가로챈 클릭으로 보고 확인창을 띄운다(#79). 테마 off에서도
   // 걸리는 것(작성자 인라인·사용자 CSS·IDE 스타일)은 테마 탓이 아니라 뺀다. 가드가 없는 버전에서도 같은 기준으로 본다
   function guardIssue(el) {
     for (var n = el; n && n.nodeType === 1; n = n.parentElement) {

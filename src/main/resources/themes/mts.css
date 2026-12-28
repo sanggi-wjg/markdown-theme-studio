@@ -88,7 +88,7 @@ html[data-mts-theme] {
      배경   — background 단축·background-color(구분선만 background-image도 — 장식). url(은 CSS 이스케이프 url\28로
               쓴다(괄호 짝 검사)
      폭·높이 — 선언 머리의 width·height — max-width·border-width·line-height에 걸리지 않게
-     글꼴   — font-family·font-size·font-weight·line-height 각각 + font 단축(font:)
+     글꼴   — font-family·font-size·font-weight·font-style·line-height 각각 + font 단축(font:)
      테두리 — border 단축·변·width/style/color(논리 속성 포함). border-radius·border-collapse·border-spacing은 따로 */
 
 html[data-mts-theme] body :is(h1, h2, h3, h4, h5, h6):where(:not(:is([style^="color:" i], [style^="color :" i], [style*=";color:" i], [style*=";color :" i],
@@ -340,11 +340,11 @@ html[data-mts-theme] body a:hover:where(:not([style*="text-decoration" i], [styl
    맥락 최저 3.08이다(2026.2 실측, 그룹 합성 — 감사 기준 FAIL 3.0은 tools/mts_audit.py STRIKE_FAIL) */
 html[data-mts-theme] body del:where(:not([style*="opacity" i])),
 html[data-mts-theme] body span.user-del:where(:not([style*="opacity" i])) { opacity: 0.75; }
-/* 링크가 든 취소선은 0.9까지만 흐린다 — 2026.2 후속 빌드부터 번들 PreviewClickGuard.js가 클릭한 링크나 그 조상의
-   opacity가 0.9 미만이면 가로챈 클릭으로 의심해 링크를 열기 전에 확인창을 띄운다(#79). 링크를 감싼 요소에 흐림·
-   filter·mask를 새로 줄 때도 같은 기준에 걸린다 — 회귀는 mts_audit.js _clickGuard가 잡는다 */
-html[data-mts-theme] body del:where(:has(a[href])):where(:not([style*="opacity" i])),
-html[data-mts-theme] body span.user-del:where(:has(a[href])):where(:not([style*="opacity" i])) { opacity: 0.9; }
+/* 링크(테마가 숨기는 commandRunner 실행 링크 제외)가 든 취소선은 0.9까지만 흐린다 — 2026.2 후속 빌드부터 번들 PreviewClickGuard.js가 클릭한 링크나 그 조상의
+   opacity가 0.9 미만이면 가로챈 클릭으로 의심해 링크를 열기 전에 확인창을 띄운다(#79). 링크를 감싼 요소에 filter나
+   mask(2026.3 후속 빌드부터 검사)를 새로 줄 때도 걸린다 — 회귀는 mts_audit.js _clickGuard가 잡는다 */
+html[data-mts-theme] body del:where(:has(a[href]:not([data-command]))):where(:not([style*="opacity" i])),
+html[data-mts-theme] body span.user-del:where(:has(a[href]:not([data-command]))):where(:not([style*="opacity" i])) { opacity: 0.9; }
 /* 구분선은 글자가 없어 배경(선 색)도 장식이다 — 작성자 배경은 한쪽만 정해도 따른다 */
 html[data-mts-theme] body hr:where(:not([style^="height" i], [style*=";height" i], [style*=" height" i], [style*="\9 height" i], [style*="\a height" i])) { height: 1px; }
 html[data-mts-theme] body hr:where(:not([style*="background:" i], [style*="background :" i], [style*="background-color" i],
