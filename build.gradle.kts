@@ -145,7 +145,7 @@ intellijPlatform {
             <h3>1.3.1</h3>
             <ul>
                 <li>Clicking a link inside strikethrough text no longer brings up an extra confirmation dialog in recent 2026.2 updates and 2026.3. The IDE treated the theme's dimming as a sign of a hidden link, so strikethrough text that contains a link is now dimmed less</li>
-                <li>Inline code follows the text around it in every supported IDE version — bold in headings, bold text and table headers, italic in emphasized text — matching the stock preview in 2026.3.1 and newer. Previously it stayed regular in versions before 2026.3.1. A project's custom CSS no longer changes the weight or slant of inline code and code blocks</li>
+                <li>Inline code follows the text around it in every supported IDE version — bold in headings, bold text and table headers, italic in emphasized text — matching the stock preview in 2026.3.1 and newer. Previously it stayed regular in versions before 2026.3.1. Weight or slant that a project's custom CSS sets directly on inline code or code blocks no longer applies</li>
                 <li>The <b>Aa</b> button's accessible name now starts with its visible label, so voice control can find it by what's on screen</li>
             </ul>
             <h3>1.3.0</h3>
